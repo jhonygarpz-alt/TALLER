@@ -23,7 +23,7 @@ export default function Materiales({ o, recargar }: TabProps) {
   const [f, setF] = useState({ pieza: '', destino: 'resguardo', responsable: '', notas: '' })
   const [error, setError] = useState<string | null>(null)
   const [ver, setVer] = useState(0)
-  const cerrada = o.etapa === 'entregado' || o.etapa === 'cancelado'
+  const cerrada = o.etapa === 'cancelado' || (o.etapa === 'entregado' && !puede('ordenes.editar_entregada'))
   const editarPiezas = puede('ordenes.gestionar') || puede('almacen.gestionar') || puede('actividades.asignar')
 
   const cargar = useCallback(async () => {

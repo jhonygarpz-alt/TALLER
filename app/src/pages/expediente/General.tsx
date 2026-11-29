@@ -66,7 +66,7 @@ export default function General(props: TabProps) {
   useEffect(() => { supabase.from('motivos_retraso').select('nombre').eq('activo', true).order('nombre').then(({ data }) => setMotivos((data ?? []).map(m => m.nombre))) }, [])
   const [error, setError] = useState<string | null>(null)
   const puedeEditar = puede('ordenes.gestionar') || puede('actividades.asignar')
-  const cerrada = o.etapa === 'entregado' || o.etapa === 'cancelado'
+  const cerrada = o.etapa === 'cancelado' || (o.etapa === 'entregado' && !puede('ordenes.editar_entregada'))
 
   useEffect(() => {
     supabase.from('orden_historial').select('*, perfiles(nombre)').eq('orden_id', o.id).order('fecha', { ascending: false })

@@ -14,7 +14,7 @@ export default function Diagnostico({ o, recargar }: TabProps) {
   const [danos, setDanos] = useState<Dano[]>([])
   const [f, setF] = useState({ area: 'hojalateria', pieza: '', descripcion: '' })
   const [error, setError] = useState<string | null>(null)
-  const cerrada = o.etapa === 'entregado' || o.etapa === 'cancelado'
+  const cerrada = o.etapa === 'cancelado' || (o.etapa === 'entregado' && !puede('ordenes.editar_entregada'))
   const editar = !cerrada && (puede('presupuestos.gestionar') || puede('ordenes.gestionar'))
 
   const cargar = useCallback(async () => {

@@ -22,7 +22,7 @@ export default function Presupuesto({ o, recargar }: TabProps) {
   const [aviso, setAviso] = useState<string | null>(null)
   const [f, setF] = useState({ area: 'hojalateria', concepto: 'mano_obra', descripcion: '', cantidad: '1', unidad: 'pza', precio_unit: '', costo_unit: '0' })
   const [aut, setAut] = useState({ por: '', ref: '' })
-  const cerrada = o.etapa === 'entregado' || o.etapa === 'cancelado'
+  const cerrada = o.etapa === 'cancelado' || (o.etapa === 'entregado' && !puede('ordenes.editar_entregada'))
 
   const cargar = useCallback(async () => {
     const { data } = await supabase.from('presupuestos').select('*, presupuesto_partidas(*)').eq('orden_id', o.id).order('numero')
