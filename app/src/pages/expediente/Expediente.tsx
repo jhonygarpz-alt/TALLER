@@ -77,7 +77,7 @@ export default function Expediente() {
 
       <VincularAsignacion o={o} recargar={recargar} />
       {o.etapa === 'entregado' && puede('ordenes.editar_entregada') && (
-        <div className="no-print mb-4 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-800 ring-1 ring-amber-200">Orden ya entregada: como Dirección puedes seguir capturando diagnóstico, presupuesto, trabajos, materiales y costos. La fecha de entrega no cambia y todo queda en auditoría.</div>
+        <div className="no-print mb-4 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-800 ring-1 ring-amber-200">Orden ya entregada: puedes seguir capturando diagnóstico, presupuesto, trabajos, materiales y costos. La fecha de entrega no cambia y todo queda en auditoría.</div>
       )}
       <Tabs tabs={[
         { id: 'general', label: 'Información general', icon: ClipboardList },

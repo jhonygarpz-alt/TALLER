@@ -357,7 +357,7 @@ export function Trabajos({ acts, orden, onCambio, miPerfil }: { acts: Act[]; ord
   const [ocupado, setOcupado] = useState<number | null>(null)
   const [asignar, setAsignar] = useState(false)
   const [ok, setOk] = useState<string | null>(null)
-  const puedeAsignar = puede('actividades.asignar') && !['entregado', 'cancelado'].includes(orden.etapa)
+  const puedeAsignar = puede('actividades.asignar') && orden.etapa !== 'cancelado' && (orden.etapa !== 'entregado' || puede('ordenes.editar_entregada'))
   const botonAsignar = puedeAsignar && (
     <button onClick={() => setAsignar(true)} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-700 to-brand-600 py-3.5 font-bold text-white shadow-md active:scale-[.98]">
       <Plus className="h-5 w-5" /> Asignar trabajo
