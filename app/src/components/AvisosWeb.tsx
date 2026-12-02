@@ -3,7 +3,7 @@ import { BellOff, BellRing, Loader2, Send } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { errorTexto } from '../lib/format'
 import { usePush } from '../tecnicos/push'
-import { AVISOS_GERENCIA } from '../lib/avisos'
+import { AVISOS_DEFAULT, AVISOS_GERENCIA } from '../lib/avisos'
 import { Modal } from './ui'
 
 const BASE = import.meta.env.BASE_URL
@@ -25,7 +25,7 @@ export default function AvisosWeb({ onClose }: { onClose: () => void }) {
     endpoint().then(async ep => {
       if (!ep) return
       const { data } = await supabase.from('push_suscripciones').select('avisos').eq('endpoint', ep).maybeSingle()
-      setAvisos(data?.avisos ?? AVISOS_GERENCIA.map(a => a.id))
+      setAvisos(data?.avisos ?? AVISOS_DEFAULT)
     })
   }, [estado])
 

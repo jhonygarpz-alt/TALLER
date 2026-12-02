@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { errorTexto, ROLES } from '../../lib/format'
 import { useInstalar } from '../../movil/ui'
 import { usePush } from '../../tecnicos/push'
-import { AVISOS_GERENCIA } from '../../lib/avisos'
+import { AVISOS_DEFAULT, AVISOS_GERENCIA } from '../../lib/avisos'
 import { Panel } from '../graficas'
 
 const BASE = import.meta.env.BASE_URL
@@ -32,7 +32,7 @@ function Notificaciones() {
     endpoint().then(async ep => {
       if (!ep) return
       const { data } = await supabase.from('push_suscripciones').select('avisos').eq('endpoint', ep).maybeSingle()
-      setAvisos(data?.avisos ?? AVISOS.map(a => a.id))
+      setAvisos(data?.avisos ?? AVISOS_DEFAULT)
     })
   }, [estado])
 

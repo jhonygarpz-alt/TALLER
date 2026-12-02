@@ -5,6 +5,7 @@
 //     { tipo: 'cliente_listo' | 'cliente_encuesta', orden_id } → avisos a la app del cliente
 //     { tipo: 'gerencia_ingreso' | 'gerencia_entrega' | 'gerencia_encuesta', orden_id } | { tipo: 'gerencia_resumen' } → app de gerencia
 //     { tipo: 'gerencia_asignacion' | 'gerencia_trabajo', actividad_id } → app de gerencia (trabajo asignado / terminado)
+//     { tipo: 'gerencia_material', solicitud_ids } → material pedido por operarios (aviso opcional: solo a quien lo activó)
 //     Cada aviso de gerencia_ también llega al sistema web (app 'web') de quienes lo activaron en su computadora.
 //  2) Desde la app, con la sesión del usuario: { tipo: 'prueba' } → aviso de prueba a sus propios celulares.
 // Las llaves VAPID se leen de Supabase Vault mediante push_config() (solo service_role).
@@ -22,6 +23,8 @@ const APP_CLIENTE = 'https://jhonygarpz-alt.github.io/TALLER/cliente/'
 const APP_GERENCIA = 'https://jhonygarpz-alt.github.io/TALLER/gerencia/'
 const APP_WEB = 'https://jhonygarpz-alt.github.io/TALLER/'
 const TZ = 'America/Mexico_City'
+// Avisos de gerencia que solo recibe quien los activa expresamente
+const OPCIONALES = new Set(['material'])
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -63,6 +66,20 @@ Deno.serve(async (req) => {
         if (eD) throw eD
         const x = (d as { dia: Record<string, number> }).dia
         aviso = { title: '📊 Resumen del día', body: `Ingresaron ${x.ingresos} · Entregados ${x.entregas}\nEn taller ${x.en_taller} · Retrasados ${x.retrasados} · Listos ${x.listos}`, url: APP_GERENCIA, tag: `resumen-${hoy}` }
+      } else if (tipo === 'gerencia_material') {
+        const ids = Array.isArray(body.solicitud_ids) ? body.solicitud_ids.slice(0, 50) : []
+        const { data: ss } = await admin.from('solicitudes_material')
+          .select('id, orden_id, cantidad_solicitada, solicitado_por, materiales(descripcion, unidad), ordenes(folio, vehiculos(marca, modelo))')
+          .in('id', ids).order('id')
+        // deno-lint-ignore no-explicit-any
+        const ls = (ss ?? []) as any[]
+        if (!ls.length) return json({ ok: true, omitido: 'solicitudes no encontradas' })
+        const { data: pf } = await admin.from('perfiles').select('nombre').eq('id', ls[0].solicitado_por).maybeSingle()
+        const o = ls[0].ordenes
+        const auto = o?.vehiculos ? `${o.vehiculos.marca} ${o.vehiculos.modelo}` : ''
+        const lista = ls.slice(0, 4).map(x => `• ${Number(x.cantidad_solicitada)} ${x.materiales?.unidad ?? ''} ${x.materiales?.descripcion ?? ''}`.replace(/\s+/g, ' ')).join('\n')
+        urlWeb = ls[0].orden_id ? `${APP_WEB}ordenes/${ls[0].orden_id}?tab=materiales` : `${APP_WEB}`
+        aviso = { title: `📦 ${pf?.nombre?.trim() ?? 'Un operario'} pidió material`, body: `${o?.folio ?? ''}${auto ? ` · ${auto}` : ''}\n${lista}${ls.length > 4 ? `\n+${ls.length - 4} más` : ''}`, url: APP_GERENCIA, tag: `g-mat-${ls[0].id}` }
       } else if (tipo === 'gerencia_asignacion' || tipo === 'gerencia_trabajo') {
         const { data: a } = await admin.from('actividades')
           .select('id, orden_id, actividad, pieza, area, horas, tecnicos(nombre), proveedores(nombre), ordenes(folio, vehiculos(marca, modelo, placas))')
@@ -99,7 +116,7 @@ Deno.serve(async (req) => {
       const roles = new Set(['direccion', ...(rp ?? []).map((r: { rol: string }) => r.rol)])
       const clave = tipo.replace('gerencia_', '')
       // deno-lint-ignore no-explicit-any
-      subs = (s ?? []).filter((x: any) => x.perfiles?.activo && roles.has(x.perfiles.rol) && !(x.app === 'gerencia' && x.perfiles.sin_gerencia) && (!x.avisos || x.avisos.includes(clave)))
+      subs = (s ?? []).filter((x: any) => x.perfiles?.activo && roles.has(x.perfiles.rol) && !(x.app === 'gerencia' && x.perfiles.sin_gerencia) && (x.avisos ? x.avisos.includes(clave) : !OPCIONALES.has(clave)))
     } else if (req.headers.get('x-webhook-secret')) {
       if (req.headers.get('x-webhook-secret') !== cfg.push_webhook) return json({ error: 'No autorizado' }, 401)
       const { data: a } = await admin.from('actividades')

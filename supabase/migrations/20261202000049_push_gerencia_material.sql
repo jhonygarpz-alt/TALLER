@@ -1,0 +1,4 @@
+-- Aviso "Material solicitado" (gerencia_material): trigger por sentencia en solicitudes_material
+-- (un aviso por pedido de un operario con rol técnico). Es opcional: solo llega a suscripciones cuyo
+-- arreglo avisos incluye 'material' (null = avisos normales, sin material). Activado para Sinuhe.
+-- Aplicado vía MCP (migración push_gerencia_material).

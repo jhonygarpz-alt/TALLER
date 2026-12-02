@@ -6,4 +6,8 @@ export const AVISOS_GERENCIA = [
   { id: 'entrega', label: 'Orden cerrada / vehículo entregado', sub: 'Con los días que estuvo en el taller' },
   { id: 'encuesta', label: 'Calificación baja', sub: 'Encuestas de 3 estrellas o menos' },
   { id: 'resumen', label: 'Resumen del día', sub: 'Todos los días a las 7:10 p. m.' },
+  { id: 'material', label: 'Material solicitado', sub: 'Cuando un operario pide material desde su app', opcional: true },
 ]
+
+/** Avisos activos cuando el usuario aún no ha elegido (los opcionales van apagados) */
+export const AVISOS_DEFAULT = AVISOS_GERENCIA.filter(a => !('opcional' in a && a.opcional)).map(a => a.id)
