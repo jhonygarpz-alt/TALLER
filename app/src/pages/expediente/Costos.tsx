@@ -16,7 +16,7 @@ interface Cobro { id: number; fecha: string; monto: number; metodo: string; refe
 
 const TIPOS_COSTO: Record<string, string> = { mano_obra_adicional: 'Mano de obra adicional', servicio_externo: 'Servicio externo', material: 'Materiales (compra directa)', refaccion: 'Refacciones (compra directa)', pulido: 'Pulido', otro: 'Otro gasto directo' }
 
-export interface Desglose { gastos_adicionales: number; destajo_lavado: number; mo_hojalatero: number; mo_pintor: number; materiales: number; refacciones: number; por_entregar: number; suma: number; iva: number; total: number }
+export interface Desglose { gastos_adicionales: number; destajo_lavado: number; mo_hojalatero: number; mo_pintor: number; materiales: number; refacciones: number; por_entregar: number; suma: number; iva: number; total: number; mo_por_validar: number }
 
 /** Desglose de gastos con los conceptos del formato del taller (misma regla que el reporte de gastos económicos) */
 export function useDesglose(ordenId: number, version?: unknown) {
@@ -60,6 +60,7 @@ export function DesgloseRentabilidad({ r, version }: { r: Rentabilidad; version?
           {fila('Suma', g.suma, 'border-t font-bold bg-slate-50 px-1')}
           {fila('IVA (16%)', g.iva)}
           {fila('Total', g.total, 'font-bold bg-slate-50 px-1')}
+          {g.mo_por_validar > 0 && <p className="mt-1 text-[11px] text-amber-700">Incluye {money2(g.mo_por_validar)} de mano de obra asignada aún no validada (se paga al validar el trabajo).</p>}
           {g.por_entregar > 0 && <p className="mt-1 text-[11px] text-amber-700">Incluye {money2(g.por_entregar)} de material solicitado aún por entregar (costo estimado del catálogo).</p>}
           <p className="mt-1 text-[11px] text-slate-400">Gastos adicionales: servicios externos, otros gastos, mano de obra de pulido u otras áreas y pequeño material.</p>
         </>}

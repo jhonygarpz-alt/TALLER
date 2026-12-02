@@ -1,0 +1,5 @@
+-- gastos_desglose: la mano de obra cuenta desde que el trabajo se asigna. Trabajos asignados / en proceso /
+-- terminados sin destajo generado suman su importe_destajo (no proveedores) en su área (lavado/hojalatero/pintor/otros).
+-- Nueva columna al final: mo_por_validar (cuánto de la M.O. aún no se valida). Los pagos de destajo no cambian.
+-- Se recreó la función (drop + create) por el cambio de columnas; grants a anon/authenticated/service_role.
+-- Aplicado vía MCP (migración gastos_desglose_mo_por_validar).

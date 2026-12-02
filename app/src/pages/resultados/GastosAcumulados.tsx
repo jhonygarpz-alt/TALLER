@@ -13,10 +13,10 @@ interface Fila {
   orden_id: number; folio: string; tipo: string; etapa: Etapa; fecha: string; relacion: string
   presupuesto: number; ampliacion: number; particular: number; autorizado: number
   gastos_adicionales: number; destajo_lavado: number; mo_hojalatero: number; mo_pintor: number; materiales: number; refacciones: number
-  porEntregar: number; suma: number; iva: number; total: number; ganancia: number; margen: number
+  porEntregar: number; moPorValidar: number; suma: number; iva: number; total: number; ganancia: number; margen: number
 }
 
-const CLAVES = ['presupuesto', 'ampliacion', 'particular', 'autorizado', 'gastos_adicionales', 'destajo_lavado', 'mo_hojalatero', 'mo_pintor', 'materiales', 'refacciones', 'porEntregar', 'suma', 'iva', 'total', 'ganancia'] as const
+const CLAVES = ['presupuesto', 'ampliacion', 'particular', 'autorizado', 'gastos_adicionales', 'destajo_lavado', 'mo_hojalatero', 'mo_pintor', 'materiales', 'refacciones', 'porEntregar', 'moPorValidar', 'suma', 'iva', 'total', 'ganancia'] as const
 const GASTOS: [typeof CLAVES[number], string][] = [['gastos_adicionales', 'Gastos adicionales'], ['destajo_lavado', 'Destajo lavado'], ['mo_hojalatero', 'M.O. Hojalatero'], ['mo_pintor', 'M.O. Pintor'], ['materiales', 'Materiales'], ['refacciones', 'Refacciones']]
 
 /**
@@ -66,7 +66,7 @@ export default function GastosAcumulados() {
           orden_id: x.orden_id, folio: x.folio, tipo: x.tipo, etapa: x.etapa, relacion: x.tipo === 'particular' ? (relDe[x.orden_id] ? `De aseguradora ${relDe[x.orden_id]}` : 'Sin relación') : '', fecha: (base === 'ingreso' ? x.fecha_ingreso : x.fecha_entrega ?? '').slice(0, 10),
           ...a, autorizado,
           gastos_adicionales: n('gastos_adicionales'), destajo_lavado: n('destajo_lavado'), mo_hojalatero: n('mo_hojalatero'), mo_pintor: n('mo_pintor'),
-          materiales: n('materiales'), refacciones: n('refacciones'), porEntregar: n('por_entregar'), suma: n('suma'), iva: n('iva'), total: n('total'),
+          materiales: n('materiales'), refacciones: n('refacciones'), porEntregar: n('por_entregar'), moPorValidar: n('mo_por_validar'), suma: n('suma'), iva: n('iva'), total: n('total'),
           ganancia, margen: autorizado ? (ganancia / autorizado) * 100 : NaN,
         }
       }))
@@ -123,6 +123,7 @@ export default function GastosAcumulados() {
           <div className="mt-1 flex justify-between border-t pt-2 text-sm font-bold"><span>Suma</span><span className="text-red-600">{money2(tot.suma)}</span></div>
           <div className="flex justify-between py-1 text-sm"><span>IVA (16%)</span><b>{money2(tot.iva)}</b></div>
           <div className="flex justify-between py-1 text-sm font-bold"><span>Total</span><span>{money2(tot.total)}</span></div>
+          {tot.moPorValidar > 0 && <p className="mt-1 text-[11px] text-amber-700">Incluye {money2(tot.moPorValidar)} de mano de obra asignada aún no validada.</p>}
           {tot.porEntregar > 0 && <p className="mt-1 text-[11px] text-amber-700">Incluye {money2(tot.porEntregar)} de material solicitado aún por entregar (costo estimado).</p>}
         </Card>
       </div>

@@ -35,8 +35,8 @@ export async function cargarReporte(ordenId: number, _elaboro?: string): Promise
     // Material entregado (costo real) y el solicitado/autorizado aún por entregar (costo estimado del catálogo)
     supabase.from('solicitudes_material').select('estado,cantidad_solicitada,cantidad_aprobada,cantidad_entregada,costo_total,costo_estimado,centro_costo,seccion,materiales(descripcion,unidad,tipo),actividades(area)').eq('orden_id', ordenId).in('estado', ['solicitada', 'autorizada', 'entregada']).order('id'),
     supabase.from('orden_costos').select('tipo,concepto,proveedor,monto').eq('orden_id', ordenId).order('fecha').order('id'),
-    supabase.from('destajos').select('importe,actividades(area,actividad),tecnicos(nombre)').eq('orden_id', ordenId).neq('estado', 'cancelado'),
-    supabase.from('actividades').select('area,actividad,pieza,tecnicos(nombre)').eq('orden_id', ordenId).neq('estado', 'cancelada').order('id'),
+    supabase.from('destajos').select('importe,actividad_id,actividades(area,actividad),tecnicos(nombre)').eq('orden_id', ordenId).neq('estado', 'cancelado'),
+    supabase.from('actividades').select('id,estado,importe_destajo,proveedor_id,area,actividad,pieza,tecnicos(nombre)').eq('orden_id', ordenId).neq('estado', 'cancelada').order('id'),
     supabase.from('facturas').select('receptor,monto').eq('orden_id', ordenId).eq('cancelada', false),
     supabase.from('configuracion').select('valor').eq('clave', 'pequeno_material').maybeSingle(),
   ])
@@ -45,8 +45,8 @@ export async function cargarReporte(ordenId: number, _elaboro?: string): Promise
   const ord = o.data
   type Sol = { estado: string; cantidad_solicitada: number; cantidad_aprobada: number | null; cantidad_entregada: number | null; costo_total: number | null; costo_estimado: number | null; centro_costo: string | null; seccion: string | null; materiales: { descripcion: string; unidad: string; tipo: string } | null; actividades: { area: string } | null }
   type Cos = { tipo: string; concepto: string; proveedor: string | null; monto: number }
-  type Des = { importe: number; actividades: { area: string; actividad?: string } | null; tecnicos: { nombre: string } | null }
-  type Act = { area: string; actividad: string; pieza: string | null; tecnicos: { nombre: string } | null }
+  type Des = { importe: number; actividad_id?: number | null; actividades: { area: string; actividad?: string } | null; tecnicos: { nombre: string } | null }
+  type Act = { id: number; estado: string; importe_destajo: number | null; proveedor_id: number | null; area: string; actividad: string; pieza: string | null; tecnicos: { nombre: string } | null }
   // Cantidad e importe de cada solicitud: lo entregado si ya se entregó; si no, lo autorizado/solicitado con costo estimado
   const sols = ((sol.data ?? []) as unknown as Sol[]).map(x => {
     if (x.estado === 'entregada') return x
@@ -56,6 +56,10 @@ export async function cargarReporte(ordenId: number, _elaboro?: string): Promise
   const costos = (cos.data ?? []) as Cos[]
   const destajos = (des.data ?? []) as unknown as Des[]
   const acts = (act.data ?? []) as unknown as Act[]
+  // Mano de obra de trabajos asignados que aún no se validan (sin destajo generado): cuenta con su importe asignado
+  const conDestajo = new Set(destajos.map(d => d.actividad_id))
+  for (const a of acts) if (['asignada', 'en_proceso', 'terminada'].includes(a.estado) && !a.proveedor_id && !conDestajo.has(a.id) && Number(a.importe_destajo) > 0)
+    destajos.push({ importe: Number(a.importe_destajo), actividad_id: a.id, actividades: { area: a.area, actividad: a.actividad }, tecnicos: a.tecnicos })
 
   const esRef = (s: Sol) => s.seccion ? s.seccion === 'refaccion' : s.materiales?.tipo === 'refaccion'
   // 1) Refacciones (sustitución) y piezas trabajadas (reparación / desmontaje-montaje)
