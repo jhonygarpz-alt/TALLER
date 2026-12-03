@@ -1,0 +1,4 @@
+-- RPC orden_corregir_fechas(p_orden, p_ingreso, p_compromiso, p_terminacion, p_entrega, p_autorizaciones jsonb, p_motivo):
+-- corrige fechas de la orden y la fecha de autorización de sus presupuestos autorizados. Solo permiso
+-- ordenes.editar_entregada (Dirección). Valida orden lógico (entrega ≥ ingreso, terminación entre ambos, no futuras),
+-- exige motivo y audita valores anteriores con _auditar_motivo('correccion_fechas'). Aplicado vía MCP.

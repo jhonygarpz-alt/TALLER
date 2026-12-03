@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AlertTriangle, Camera, ClipboardList, DollarSign, FileText, Package, Pencil, Printer, Trash2, Truck, Wrench, Smartphone } from 'lucide-react'
+import { AlertTriangle, CalendarClock, Camera, ClipboardList, DollarSign, FileText, Package, Pencil, Printer, Trash2, Truck, Wrench, Smartphone } from 'lucide-react'
 import { useAuth } from '../../lib/auth'
 import EliminarOrden from './EliminarOrden'
 import EditarOrden from './EditarOrden'
+import CorregirFechas from './CorregirFechas'
 import VincularAsignacion from './VincularAsignacion'
 import { ligaInvitacion } from '../../lib/invitacion'
 import { supabase } from '../../lib/supabase'
@@ -32,6 +33,7 @@ export default function Expediente() {
   const [noExiste, setNoExiste] = useState(false)
   const [eliminar, setEliminar] = useState(false)
   const [editar, setEditar] = useState(false)
+  const [fechas, setFechas] = useState(false)
   const { puede } = useAuth()
 
   const recargar = useCallback(async () => {
@@ -69,6 +71,7 @@ export default function Expediente() {
         </div>
         <div className="no-print flex gap-2 self-start md:flex-col">
           {puede('ordenes.gestionar') && o.etapa !== 'cancelado' && (o.etapa !== 'entregado' || puede('ordenes.editar_entregada')) && <button className="btn btn-primary btn-sm" onClick={() => setEditar(true)} title="Editar orden"><Pencil className="h-4 w-4" /> Editar</button>}
+          {puede('ordenes.editar_entregada') && o.etapa !== 'cancelado' && <button className="btn btn-secondary btn-sm" onClick={() => setFechas(true)} title="Corregir fechas de ingreso, entrega y autorización"><CalendarClock className="h-4 w-4" /> Fechas</button>}
           <button className="btn btn-secondary btn-sm" onClick={() => window.print()} title="Imprimir o guardar como PDF"><Printer className="h-4 w-4" /> Imprimir</button>
           {ligaInvitacion(o) && o.etapa !== 'cancelado' && <a className="btn btn-secondary btn-sm" href={ligaInvitacion(o)!} target="_blank" rel="noreferrer" data-ayuda="Envía al cliente por WhatsApp la liga de la app «Mi Auto» para seguir su reparación, recibir aviso cuando esté listo y contestar la encuesta."><Smartphone className="h-4 w-4" /> Invitar al cliente</a>}
           {puede('excepciones.autorizar') && <button className="btn btn-sm border border-red-200 bg-white text-red-600 hover:bg-red-50" onClick={() => setEliminar(true)} title="Eliminar orden"><Trash2 className="h-4 w-4" /> Eliminar</button>}
@@ -96,6 +99,7 @@ export default function Expediente() {
       {tab === 'costos' && <Costos {...props} />}
       {tab === 'entrega' && <Entrega {...props} />}
       {eliminar && <EliminarOrden o={o} onClose={() => setEliminar(false)} />}
+      {fechas && <CorregirFechas o={o} onClose={() => setFechas(false)} onGuardado={() => { setFechas(false); recargar() }} />}
       {editar && <EditarOrden o={o} onClose={() => setEditar(false)} onGuardado={() => { setEditar(false); recargar() }} />}
     </div>
   )
