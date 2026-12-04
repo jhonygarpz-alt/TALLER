@@ -35,6 +35,20 @@ function FormAsignacion({ onDone, actual }: { onDone: () => void; actual?: Asign
   const ligada = !!actual && actual.estatus === 'ingresado'
   const [error, setError] = useState<string | null>(null)
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF(p => ({ ...p, [k]: e.target.value }))
+  // Alerta de posible duplicado: mismo siniestro o mismas placas en otra asignación no cancelada
+  const [dups, setDups] = useState<{ id: number; siniestro: string; asegurado: string; placas: string | null; estatus: string; fecha_asignacion: string; por: string }[]>([])
+  useEffect(() => {
+    const sin = f.siniestro.trim(), pla = f.placas.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
+    if (sin.length < 5 && pla.length < 5) { setDups([]); return }
+    const t = setTimeout(async () => {
+      const filtros = [sin.length >= 5 ? `siniestro.eq.${sin}` : '', pla.length >= 5 ? `placas.ilike.${pla}` : ''].filter(Boolean).join(',')
+      let q = supabase.from('asignaciones').select('id,siniestro,asegurado,placas,estatus,fecha_asignacion').or(filtros).neq('estatus', 'cancelada').limit(5)
+      if (actual) q = q.neq('id', actual.id)
+      const { data } = await q
+      setDups((data ?? []).map(d => ({ ...d, por: d.siniestro === sin ? 'mismo siniestro' : 'mismas placas' })))
+    }, 500)
+    return () => clearTimeout(t)
+  }, [f.siniestro, f.placas, actual])
 
   useEffect(() => {
     supabase.from('aseguradoras').select('id,nombre').eq('activo', true).order('nombre').then(({ data }) => {
@@ -46,6 +60,7 @@ function FormAsignacion({ onDone, actual }: { onDone: () => void; actual?: Asign
 
   async function submit(e: FormEvent) {
     e.preventDefault(); setError(null)
+    if (dups.length && !confirm(`Ya existe ${dups.length === 1 ? 'una asignación' : `${dups.length} asignaciones`} con ${dups.map(d => `${d.por} (${d.siniestro}${d.placas ? ` · ${d.placas}` : ''})`).join(', ')}.\n\n¿Seguro que quieres guardar esta también? Solo hazlo si es otra partida del mismo siniestro.`)) return
     const datos = { ...f, placas: f.placas.toUpperCase().trim(), siniestro: f.siniestro.trim(), asegurado: f.asegurado.trim() || 'POR CAPTURAR' }
     setGuardando(true)
     const { error } = actual
@@ -64,6 +79,13 @@ function FormAsignacion({ onDone, actual }: { onDone: () => void; actual?: Asign
   return (
     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
       <div className="sm:col-span-2"><ErrorMsg error={error} /></div>
+      {dups.length > 0 && (
+        <div className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-300 sm:col-span-2">
+          <b>⚠️ Posible duplicado.</b> Ya hay {dups.length === 1 ? 'una asignación' : `${dups.length} asignaciones`} de este carro:
+          <ul className="mt-1 list-disc pl-5">{dups.map(d => <li key={d.id}><b>{d.siniestro}</b> · {d.asegurado}{d.placas ? ` · ${d.placas}` : ''} · {ESTATUS_CONTACTO[d.estatus]?.label ?? d.estatus} · {fecha(d.fecha_asignacion)} <span className="text-amber-700">({d.por})</span></li>)}</ul>
+          <div className="mt-1 text-xs">Revisa antes de guardar. Si es otra partida del mismo siniestro, puedes continuar.</div>
+        </div>
+      )}
       <Field label="Aseguradora *">
         <select className="input" required disabled={ligada} value={f.aseguradora_id} onChange={set('aseguradora_id')}>
           <option value="">Selecciona…</option>{aseg.map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}
