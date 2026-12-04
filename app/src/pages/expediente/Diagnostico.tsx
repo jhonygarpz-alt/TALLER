@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import NotasOrden from '../../components/NotasOrden'
 import { Plus, Trash2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
@@ -67,6 +68,7 @@ export default function Diagnostico({ o, recargar }: TabProps) {
       <Card title="Fotografías generales de diagnóstico">
         <Galeria ordenId={o.id} categoria="diagnostico" puedeSubir={!cerrada} />
       </Card>
+      <NotasOrden ordenId={o.id} cerrada={cerrada} />
     </div>
   )
 }

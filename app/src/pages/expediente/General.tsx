@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import NotasOrden from '../../components/NotasOrden'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowRight, History, Truck } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
@@ -84,6 +85,7 @@ export default function General(props: TabProps) {
     <div className="grid gap-5 lg:grid-cols-3">
       <div className="space-y-5 lg:col-span-2">
         <CambioEtapa {...props} />
+        <NotasOrden ordenId={o.id} cerrada={cerrada} />
         <Card title="Datos de la orden">
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             {[
