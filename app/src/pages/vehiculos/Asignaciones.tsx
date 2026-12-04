@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CalendarPlus, Car, Download, Inbox, Pencil, Phone, Plus } from 'lucide-react'
+import { CalendarPlus, Car, Download, Inbox, Pencil, Phone, Plus, Trash2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { useAlertas } from '../../lib/alertas'
@@ -22,6 +22,15 @@ const RESULTADOS: Record<string, string> = {
   reprogramada: 'Cita reprogramada', no_acepta: 'No acepta / no concreta cita', otro: 'Otro',
 }
 const MEDIOS: Record<string, string> = { llamada: 'Llamada', whatsapp: 'WhatsApp', sms: 'SMS', correo: 'Correo', presencial: 'Presencial' }
+
+/** Elimina una asignación sin orden (p. ej. duplicada). Pide motivo; queda copia en Auditoría. Devuelve true si se eliminó. */
+async function eliminarAsignacion(a: { id: number; siniestro: string; asegurado: string; placas: string | null }): Promise<boolean> {
+  const motivo = prompt(`¿Eliminar la asignación del siniestro ${a.siniestro} (${a.asegurado}${a.placas ? ` · ${a.placas}` : ''})?\n\nEscribe el motivo:`, 'Duplicada')
+  if (motivo == null) return false
+  const { error } = await supabase.rpc('asignacion_eliminar', { p_id: a.id, p_motivo: motivo })
+  if (error) { alert(errorTexto(error)); return false }
+  return true
+}
 
 /** Alta y edición de una asignación. En edición, si ya está ligada a una orden, el siniestro y la aseguradora quedan fijos. */
 function FormAsignacion({ onDone, actual }: { onDone: () => void; actual?: Asignacion }) {
@@ -176,6 +185,7 @@ function DetalleAsignacion({ id, onClose, onCambio }: { id: number; onClose: () 
             {orden && <Link to={`/ordenes/${orden.id}`} className="btn btn-secondary btn-sm">Ver orden {orden.folio}</Link>}
             {!cerrada && puede('ordenes.gestionar') && <Link to={`/ordenes/nueva?asignacion=${a.id}`} className="btn btn-success btn-sm"><Car className="h-4 w-4" /> Recibir vehículo</Link>}
             {!cerrada && puede('asignaciones.gestionar') && <button className="btn btn-ghost btn-sm text-red-600" onClick={() => setCancelar(!cancelar)}>Cancelar asignación</button>}
+            {!orden && puede('asignaciones.gestionar') && <button className="btn btn-ghost btn-sm text-red-600" onClick={async () => { if (await eliminarAsignacion(a)) { onCambio(); onClose() } }}><Trash2 className="h-4 w-4" /> Eliminar</button>}
           </div>
           {cancelar && (
             <div className="flex gap-2 pt-2"><input className="input" placeholder="Motivo de cancelación" value={motivo} onChange={e => setMotivo(e.target.value)} /><button className="btn btn-danger btn-sm" onClick={cancelarAsig}>Confirmar</button></div>
@@ -265,7 +275,7 @@ export default function Asignaciones() {
         {rows.length === 0 ? <Empty icon={Inbox}>Sin asignaciones con este filtro</Empty> : (
           <div className="overflow-x-auto">
             <table className="tbl">
-              <thead><tr><th>Siniestro</th><th>Asegurado</th><th>Vehículo</th><th>Asignación</th><th>Asesor</th><th>Estatus</th><th>Cita</th><th className="text-right">Intentos</th>{editar && <th className="w-10"></th>}</tr></thead>
+              <thead><tr><th>Siniestro</th><th>Asegurado</th><th>Vehículo</th><th>Asignación</th><th>Asesor</th><th>Estatus</th><th>Cita</th><th className="text-right">Intentos</th>{editar && <th className="w-20"></th>}</tr></thead>
               <tbody>{rows.map(r => (
                 <tr key={r.id} className="cursor-pointer" onClick={() => setParam('ver', String(r.id))}>
                   <td className="font-bold">{r.siniestro}<div className="text-xs font-normal text-slate-500">{r.aseguradoras?.nombre}</div></td>
@@ -277,7 +287,9 @@ export default function Asignaciones() {
                   <td className="whitespace-nowrap">{r.fecha_cita ? fechaHora(r.fecha_cita) : '—'}</td>
                   <td className="text-right">{r.intentos}</td>
                   {editar && <td className="text-right"><button className="rounded-full p-2 text-[#17657c] transition hover:bg-[#e3f3f7]" title="Editar asignación" aria-label={`Editar asignación ${r.siniestro}`}
-                    onClick={e => { e.stopPropagation(); setEditando(r) }}><Pencil className="h-4 w-4" /></button></td>}
+                    onClick={e => { e.stopPropagation(); setEditando(r) }}><Pencil className="h-4 w-4" /></button>
+                    {r.estatus !== 'ingresado' && <button className="rounded-full p-2 text-red-500 transition hover:bg-red-50" title="Eliminar asignación (duplicada o errónea)" aria-label={`Eliminar asignación ${r.siniestro}`}
+                      onClick={async e => { e.stopPropagation(); if (await eliminarAsignacion(r)) { cargar(); al.recargar() } }}><Trash2 className="h-4 w-4" /></button>}</td>}
                 </tr>))}
               </tbody>
             </table>

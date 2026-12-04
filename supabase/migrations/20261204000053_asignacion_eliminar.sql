@@ -1,0 +1,3 @@
+-- RPC asignacion_eliminar(p_id, p_motivo): elimina una asignación sin orden ligada (duplicada o errónea).
+-- Permiso asignaciones.gestionar; exige motivo; guarda copia (incluye contactos) en auditoría con accion 'eliminacion'.
+-- Los contactos se borran en cascada. Aplicado vía MCP (migración asignacion_eliminar).
