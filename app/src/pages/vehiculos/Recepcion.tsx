@@ -27,6 +27,17 @@ const ESTADOS_CHECK: Record<string, string> = { si: 'Sí', no: 'No', danado: 'Da
 
 interface TipoRep { id: number; nombre: string; dias_objetivo: number; aseguradora_id: number | null }
 
+/** Fecha y hora local en formato de <input type="datetime-local"> (AAAA-MM-DDTHH:mm) */
+function ahoraLocal() {
+  const d = new Date()
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+/** Fecha de ingreso capturada; si está vacía o es inválida, ahora */
+function fechaIngreso(v: string | undefined) {
+  const d = v ? new Date(v) : new Date()
+  return isNaN(d.getTime()) ? new Date() : d
+}
+
 export default function Recepcion() {
   const { puede, perfil } = useAuth()
   const al = useAlertas()
@@ -47,7 +58,7 @@ export default function Recepcion() {
   const [asigNueva, setAsigNueva] = useState(false)
 
   const [f, setF] = useState({
-    tipo: 'aseguradora' as 'aseguradora' | 'particular', folio: '', aseguradora_id: '', siniestro: '', tipo_reparacion_id: '', fecha_compromiso: '',
+    tipo: 'aseguradora' as 'aseguradora' | 'particular', folio: '', aseguradora_id: '', siniestro: '', tipo_reparacion_id: '', fecha_compromiso: '', fecha_ingreso: ahoraLocal(), ingreso_manual: false,
     cliente_nombre: '', cliente_telefono: '', cliente_email: '', cliente_rfc: '',
     marca: '', modelo: '', anio: '', placas: '', color: '', vin: '',
     kilometraje: '', combustible: '1/2', danos_reportados: '', objetos: '', asesor_id: perfil?.id ?? '',
@@ -88,9 +99,15 @@ export default function Recepcion() {
 
   const tiposFiltrados = useMemo(() => tipos.filter(t => f.tipo === 'particular' ? t.aseguradora_id === null : String(t.aseguradora_id) === f.aseguradora_id), [tipos, f.tipo, f.aseguradora_id])
 
+  function cambiarIngreso(v: string) {
+    setF(p => {
+      const t = tipos.find(x => String(x.id) === p.tipo_reparacion_id)
+      return { ...p, fecha_ingreso: v, ingreso_manual: true, fecha_compromiso: t && v ? sumarDiasLaborables(fechaIngreso(v), t.dias_objetivo) : p.fecha_compromiso }
+    })
+  }
   function elegirTipoRep(id: string) {
     const t = tipos.find(x => String(x.id) === id)
-    setF(p => ({ ...p, tipo_reparacion_id: id, fecha_compromiso: t ? sumarDiasLaborables(new Date(), t.dias_objetivo) : p.fecha_compromiso }))
+    setF(p => ({ ...p, tipo_reparacion_id: id, fecha_compromiso: t ? sumarDiasLaborables(fechaIngreso(p.fecha_ingreso), t.dias_objetivo) : p.fecha_compromiso }))
   }
 
   async function buscarPlacas(porId?: string) {
@@ -122,6 +139,12 @@ export default function Recepcion() {
       if (f.tipo === 'aseguradora' && asigNueva && !f.siniestro.trim()) return 'Captura el número de siniestro de la asignación nueva'
       if (!f.fecha_compromiso) return 'Indica la fecha compromiso de entrega (o elige el tipo de reparación)'
       if (esDomingo(f.fecha_compromiso)) return MSG_DOMINGO
+      if (f.ingreso_manual && f.fecha_ingreso) {
+        const fi = new Date(f.fecha_ingreso)
+        if (isNaN(fi.getTime())) return 'La fecha de ingreso no es válida'
+        if (fi.getTime() > Date.now() + 5 * 60000) return 'La fecha de ingreso no puede ser futura'
+        if (f.fecha_compromiso < f.fecha_ingreso.slice(0, 10)) return 'La fecha compromiso no puede ser anterior a la fecha de ingreso'
+      }
     }
     if (p === 2) {
       if (!f.cliente_nombre.trim()) return 'Indica el nombre del propietario'
@@ -169,6 +192,8 @@ export default function Recepcion() {
         tipo: f.tipo, aseguradora_id: f.tipo === 'aseguradora' ? Number(f.aseguradora_id) : null,
         siniestro: f.tipo === 'aseguradora' ? f.siniestro.trim() : null, asignacion_id: asignacionFinal,
         cliente_id: clienteId, vehiculo_id: vehiculoId, tipo_reparacion_id: f.tipo_reparacion_id ? Number(f.tipo_reparacion_id) : null,
+        // Si no se cambió a mano, el ingreso es el momento de guardar
+        fecha_ingreso: (f.ingreso_manual ? fechaIngreso(f.fecha_ingreso) : new Date()).toISOString(),
         fecha_compromiso: f.fecha_compromiso, kilometraje: f.kilometraje ? Number(f.kilometraje) : null,
         danos_reportados: f.danos_reportados.trim(), objetos: f.objetos.trim() || null, asesor_id: f.asesor_id || null,
         checklist_recepcion: { ...checklist, Combustible: f.combustible },
@@ -239,6 +264,7 @@ export default function Recepcion() {
               </select>
             </Field>
             <Field label="Folio de la orden" hint="Opcional. Déjalo vacío para usar el consecutivo automático (OT-…)."><input className="input uppercase" maxLength={30} value={f.folio} onChange={set('folio')} placeholder="Automático" /></Field>
+            <Field label="Fecha y hora de ingreso *" hint="Ahora por omisión. Cámbiala para capturar órdenes de días anteriores."><input className="input" type="datetime-local" max={ahoraLocal()} value={f.fecha_ingreso ?? ''} onChange={e => cambiarIngreso(e.target.value)} /></Field>
             <Field label="Fecha compromiso de entrega *" hint={esDomingo(f.fecha_compromiso) ? <span className="text-red-600">{MSG_DOMINGO}</span> : 'Se calcula sin contar domingos.'}><input className="input" type="date" value={f.fecha_compromiso} onChange={set('fecha_compromiso')} /></Field>
           </div>
           <Field label="Asesor responsable">
@@ -270,10 +296,9 @@ export default function Recepcion() {
         </>)}
 
         {paso === 3 && (<>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Kilometraje"><input className="input" type="number" min={0} value={f.kilometraje} onChange={set('kilometraje')} /></Field>
             <Field label="Combustible"><select className="input" value={f.combustible} onChange={set('combustible')}>{NIVELES_GASOLINA.map(c => <option key={c}>{c}</option>)}</select></Field>
-            <Field label="Fecha y hora de ingreso"><input className="input" disabled value={new Date().toLocaleString('es-MX')} /></Field>
           </div>
           <Field label="Daños reportados *"><textarea className="input" rows={3} value={f.danos_reportados} onChange={set('danos_reportados')} placeholder="Ej. Golpe en puerta delantera izquierda y defensa" /></Field>
           <div>
