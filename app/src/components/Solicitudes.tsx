@@ -14,6 +14,7 @@ interface Solicitud {
   id: number; orden_id: number | null; centro_costo: string | null; material_id: number; cantidad_solicitada: number
   cantidad_aprobada: number | null; cantidad_entregada: number | null; costo_unit: number | null; costo_total: number | null
   costo_estimado: number | null; costo_unit_estimado: number | null
+  seccion?: string | null
   estado: string; notas: string | null; motivo_rechazo: string | null; solicitado_at: string; entregado_at: string | null
   materiales?: { codigo: string | null; descripcion: string; unidad: string; tipo: string; existencia: number }
   ordenes?: { folio: string } | null
@@ -216,6 +217,10 @@ export default function Solicitudes({ ordenId, filtroEstado = 'todas', cerrada, 
               </tr>))}
             </tbody>
           </table>
+          {ordenId && totalCargado > 0 && <p className="mt-2 flex flex-wrap justify-end gap-x-4 text-xs text-slate-600">{Object.entries(SECCIONES_MAT).map(([k, v]) => {
+            const t = rows.filter(r => r.estado === 'entregada' && (r.seccion || seccionPorTipo(r.materiales?.tipo)) === k).reduce((x, r) => x + Number(r.costo_total ?? 0), 0)
+            return <span key={k}>{v}: <b>{money2(t)}</b></span>
+          })}</p>}
           {ordenId && <p className="mt-2 text-right text-sm">Costo de materiales cargado a la orden: <b>{money2(totalCargado)}</b> (sin IVA){totalEstimado > 0 && <span className="ml-3 text-slate-500">Por entregar (estimado, sin IVA): <b>{money2(totalEstimado)}</b></span>}</p>}
         </div>
       )}
