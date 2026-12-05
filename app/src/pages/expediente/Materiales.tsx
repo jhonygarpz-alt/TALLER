@@ -6,6 +6,7 @@ import { errorTexto, fechaHora, money2, num } from '../../lib/format'
 import { Card, Empty, ErrorMsg, Field } from '../../components/ui'
 import Solicitudes from '../../components/Solicitudes'
 import MaterialesUnidad from '../../components/MaterialesUnidad'
+import RefaccionesEntregadas from '../../components/RefaccionesEntregadas'
 import { Galeria } from '../../components/Fotos'
 import type { TabProps } from './Expediente'
 
@@ -51,6 +52,10 @@ export default function Materiales({ o, recargar }: TabProps) {
     <div className="space-y-5">
       <Card title="Materiales y refacciones de esta unidad" action={<span className="text-xs text-slate-500">Entregas de almacén, compras ligadas a la unidad y gastos directos</span>}>
         <MaterialesUnidad ordenId={o.id} actualizar={ver} />
+      </Card>
+
+      <Card title="Refacciones entregadas al operario" action={<span className="text-xs text-slate-500">Pieza, hojalatero que la recibe y precio</span>}>
+        <RefaccionesEntregadas ordenId={o.id} cerrada={cerrada} onCambio={() => { recargar(); setVer(v => v + 1) }} />
       </Card>
 
       <Card title="Solicitudes de material de esta orden">

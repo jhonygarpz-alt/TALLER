@@ -14,6 +14,7 @@ import { Galeria, Miniatura } from '../../components/Fotos'
 import { CambioEtapa } from '../expediente/General'
 import { ListaActividades } from '../taller/produccion'
 import { EtapaBadge } from '../Inicio'
+import AsignacionesMes from '../../components/AsignacionesMes'
 
 /* ---------------------------- Estilo por etapa ---------------------------- */
 const ESTILO: Record<Etapa, { icon: LucideIcon; head: string; body: string; texto: string }> = {
@@ -337,6 +338,8 @@ export default function Procesos() {
           <Anillo pct={ind.avance} />
         </div>
       </div>
+
+      <div className="mb-5"><AsignacionesMes /></div>
 
       <div className="no-print mb-4 flex gap-2 overflow-x-auto pb-1">
         {VISTAS.map(v => (
